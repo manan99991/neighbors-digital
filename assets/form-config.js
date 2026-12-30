@@ -1,9 +1,6 @@
-/* Contact form delivery. Web3Forms access keys are public by design.
-   TODO(Neighbors Digital): replace the placeholder below with the Web3Forms access key
-   for r8tgxv58+neighbors@mail.grokbot.com. Until then the form opens the visitor's email
-   app addressed to hello@neighborsdigital.com instead of sending. */
+/* Contact form delivery via Web3Forms (access keys are public by design). */
 window.ND_FORMS = {
   web3Endpoint: "https://api.web3forms.com/submit",
-  web3AccessKey: "WEB3FORMS_ACCESS_KEY_PLACEHOLDER",
+  web3AccessKey: "64158e01-b652-4830-aa23-32376b6bef0a",
   contactEmail: "hello@neighborsdigital.com"
 };
