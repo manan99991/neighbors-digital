@@ -174,3 +174,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:600;margin-bottom:.5rem;
 .hero .eyebrow,.hero h1,.hero p{text-shadow:0 1px 18px rgba(0,0,0,.45)}
 @media (max-width:560px){.tile{min-height:250px}.old{font-size:.72rem;padding:.7rem}.old .o1{font-size:.95rem;padding:.4rem}.old .o5{display:none}.old .o2{margin-top:.5rem}}
 .menu a.btn,.solid .menu a.btn{color:#fff}
+.price{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .6rem;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:.8rem 0;margin:0 0 1.2rem}
+.price-from{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.price strong{font-size:1.35rem;letter-spacing:-.01em}
+.price-mo{flex-basis:100%;font-size:.92rem;color:var(--muted)}
+.phone-big{font-size:1.35rem;font-weight:700;margin-bottom:0}
