@@ -51,7 +51,7 @@
     {id:'own',re:/\b(own|ownership|who owns|my domain|contract|lock|cancel)\b/i,
      a:'Your website, domain, listings and data stay in your name. Monthly options can be stopped, and we document what we build so you or another vendor can maintain it.'},
     {id:'privacy',re:/\b(privacy|data|personal info|information safe|sell my)\b/i,
-     a:'Your details are used only to reply to you and, if you become a customer, to do the work you ask for. Nothing is sold or shared for marketing. See the '+link('privacy/','privacy note')+'.'},
+     a:'Your details are used only to reply to you and, if you become a customer, to do the work you ask for. Nothing is sold or shared for marketing. Chat messages are sent to an AI service (Cloudflare Workers AI) to write the reply, so please do not share sensitive details in the chat. See the '+link('privacy/','privacy note')+'.'},
     {id:'hours',re:/\b(hours|open|when are you|available|weekend|24\/7)\b/i,
      a:'This assistant is here any time. We reply on business days, usually within one business day.'},
     {id:'examples',re:/\b(example|examples|portfolio|work|samples?|clients?|before and after)\b/i,
