@@ -180,6 +180,19 @@
     if(/(.)\1{3,}/.test(l))return true;
     if(/^(asdf|qwer|zxcv|hjkl|sdfg|ghjk|lol|lmao|haha|hehe|xd|jaja|jeje)+$/.test(l.replace(/[\s!.]/g,'')))return true;
     return w.some(function(x){return x.length>=5&&!/[aeiouyáéíóú]/.test(x);});}
+  // Keyboard-mash gibberish: keyboard rows, columns and zigzags (asdfgh, qwerty, qazwsx), and made-up vowel strings (uiyuy).
+  // Short real names and acronyms (Bo's, KFC, CVS, Gyros) are left alone.
+  var IG_ROWS=['qwertyuiop','asdfghjkl','zxcvbnm','poiuytrewq','lkjhgfdsa','mnbvcxz'];
+  var IG_RUNS=['qaz','wsx','edc','rfv','tgb','yhn','ujm','zaq','xsw','cde','vfr','bgt','nhy','mju','qweasdzxc','plmoknijb','aqswde','zaqxsw','okmpl','ijnuhb'];
+  var IG_REAL=/^(kfc|cvs|h&m|m&m|bn|bp|gym|gyros?|lynn|flynn|gwynn|mrs|mr|dr|st|jr|sr|by|my|why|shy|dry|fry|try|sky|spy|cry|gyms|sync|tryst|wry|pyx|styx|nyx|lynch|byrd|byron|sybil|cymbal|crypt|tryst|sylph|lymph|myths?|hymns?|wynne|flynn|bryce|clyde|psyche|xyz|tv|dj|dc|nyc|usa|uk|diy|hvac|llc|llp|dds|dmd|cpa|atm|suv|bbq|b&b|aaa|abc)$/;
+  function igGib(t){var words=String(t).toLowerCase().replace(/[^a-záéíóúñü&\s]/g,' ').split(/\s+/).filter(Boolean);if(!words.length)return false;
+    return words.some(function(w){var bare=w.replace(/&/g,'');if(IG_REAL.test(w)||IG_REAL.test(bare))return false;
+      if(bare.length>=4&&IG_ROWS.some(function(r){return r.indexOf(bare)>-1;}))return true;
+      if(bare.length>=5&&IG_RUNS.some(function(r){return r.indexOf(bare)>-1||bare.indexOf(r)>-1&&bare.length<=r.length+2&&/^(qaz|wsx|zaq|xsw)/.test(bare);}))return true;
+      if(bare.length>=5&&/^[aeiouy]+$/.test(bare))return true;
+      if(bare.length>=5&&/^(.)\1*$/.test(bare))return true;
+      if(bare.length>=4&&/^(..?)\1+$/.test(bare)&&!/^(mama|papa|dada|nana|lala|coco|dodo|bobo|jojo|lolo|toto|meme|bebe|gaga|zaza|kiki|mimi|lili|riri|titi)$/.test(bare))return true;
+      return false;});}
   function igName(t){var m=t.match(/^(?:(?:hi|hello|hey|hola)[,!.]?\s+)?(?:my name is|my name's|name's|i am|i'm|im|this is|it's|it is|me llamo|mi nombre es|soy)\s+(.+)$/i);return (m?m[1]:t).replace(/[.!,]+$/,'').trim();}
   function igIsQ(t){var n=t.split(/\s+/).length;return /\?\s*$/.test(t)||/^¿/.test(t)||(n>=3&&IG.qStart.test(t)&&IG.pron.test(t.replace(IG.qStart,'')));}
   // -> {ok:true,v:value} or {ok:false,kind:'question'|'offtopic'|'abuse'|'invalid'|'unsure'}
@@ -194,14 +207,14 @@
     if(q)return {ok:false,kind:'question'};
     if(IG.req.test(t)||IG.junk.test(t)||(IG.money.test(t)&&k!=='organization'))return {ok:false,kind:svc?'question':'offtopic'};
     if(k==='name'){var v=igName(t),w=v.split(/\s+/);
-      if(v.length<2||v.length>60||w.length>5||/[\d@_\/\\]|https?:|www\./i.test(v)||!/^[A-Za-zÀ-ÖØ-öø-ÿ'’.\- ]+$/.test(v)||igMash(v))return {ok:false,kind:'invalid'};
+      if(v.length<2||v.length>60||w.length>5||/[\d@_\/\\]|https?:|www\./i.test(v)||!/^[A-Za-zÀ-ÖØ-öø-ÿ'’.\- ]+$/.test(v)||igMash(v)||igGib(v))return {ok:false,kind:'invalid'};
       if(w.some(function(x){return IG.stop.test(x.replace(/[.'’]/g,''));}))return {ok:false,kind:'invalid'};
       if(w.length===1||v===v.toLowerCase())return {ok:false,kind:'unsure',v:v};
       return {ok:true,v:v};}
     if(k==='organization'){var w2=t.split(/\s+/);
       if(/^(?:(?:hi|hello|hey|hola|buenas(?: tardes| noches| d[i\u00ed]as)?)[,!.]?\s+)?(?:my name(?:'|\u2019)?s|my name is|name(?:'|\u2019)?s|i am|i(?:'|\u2019)m|im|this is|it(?:'|\u2019)s|me llamo|mi nombre es|yo soy|soy)\s+\S/i.test(t))return {ok:false,kind:'invalid',person:true};
       if(/^(none|n\/?a|no|not yet|just me|myself|no business|ninguno|ninguna|no tengo)\b/i.test(t)||/\b(don'?t have (one|a business)|no business yet|not yet)\b/i.test(t))return {ok:true,v:t};
-      if(t.length<2||t.length>100||!/[A-Za-zÀ-ÿ0-9]/.test(t)||igMash(t))return {ok:false,kind:'invalid'};
+      if(t.length<2||t.length>100||!/[A-Za-zÀ-ÿ0-9]/.test(t)||igMash(t)||igGib(t))return {ok:false,kind:'invalid'};
       if(w2.every(function(x){return IG.stop.test(x.replace(/[^\wáéíóúñ]/g,''));}))return {ok:false,kind:'invalid'};
       if((IG.money.test(t)&&w2.length>2)||w2.length>8||(/^(i|i'm|im|we|we're|my|our|it|this|that|yes|no|ok|so|well|um|just)\b/i.test(t)&&/\b(need|want|looking|would|like|have|am|is|are|was|do|can|got)\b/i.test(t)))return {ok:false,kind:'unsure'};
       return {ok:true,v:t};}
@@ -275,7 +288,7 @@
     {k:'message',q:'Anything else we should know? (optional)',skip:true}
   ];
   var CHAT_NEEDS=[['website','Website'],['google','Google profile'],['ordering','Ordering/catering'],['delivery','Uber Eats/DoorDash'],['ai','AI chat/booking'],['inventory','Inventory'],['access','Accessibility/speed'],['unsure','Not sure']];
-  function startIntake(){st.lead={};st.picked=[];st.paused=false;st.chatIntake=true;add('bot','I will ask 4 or 5 quick questions, then open our request form with your answers filled in. The form asks the rest, only for the services you pick, in about 5 minutes. Type "cancel" any time to stop.');askChat(0);}
+  function startIntake(){st.lead={};st.picked=[];st.paused=false;st.chatIntake=true;add('bot',esOn()?'Le haré 4 o 5 preguntas rápidas y luego abriré nuestro formulario de solicitud con sus respuestas. El formulario pregunta el resto, solo para los servicios que elija, en unos 5 minutos. Escriba "cancelar" en cualquier momento para detenerse.':'I will ask 4 or 5 quick questions, then open our request form with your answers filled in. The form asks the rest, only for the services you pick, in about 5 minutes. Type "cancel" any time to stop.');askChat(0);}
   function askChat(i,silent){st.step=i;save();var s=CHAT_STEPS[i];if(!silent)add('bot',st.lang==='es'&&IG_QES_CHAT[s.k]||s.q);
     if(s.multi){chips(CHAT_NEEDS.map(function(x){return x[1];}).concat(['Done']));markChatPicked();}else if(s.skip)chips(['Skip','Cancel request']);else chips(['Cancel request']);}
   function markChatPicked(){CH.querySelectorAll('button').forEach(function(b){if(chipKey(b)!=='Done')b.setAttribute('aria-pressed',st.picked.indexOf(chipKey(b))>-1?'true':'false');});}
@@ -306,7 +319,7 @@
   function handoff(silent){st.step=CHAT_STEPS.length;save();var d=st.lead;
     var pf={business_name:d.organization||'',contact_name:d.name||'',email:d.email||'',message:d.message||'',services:guessServices(d.needs)};
     try{sessionStorage.setItem('ndintake.prefill',JSON.stringify(pf));}catch(e){}
-    if(!silent)add('bot','Thank you, '+esc((d.name||'').split(' ')[0])+'. Here is what I have:<ul><li>Business: '+esc(d.organization)+'</li><li>Name: '+esc(d.name)+'</li><li>Email: '+esc(d.email)+'</li><li>Help with: '+esc((d.needs||[]).join(', '))+'</li>'+(d.message?'<li>Notes: '+esc(d.message)+'</li>':'')+'</ul>To get everything in one go, please finish the request form. It is filled in with these answers and asks only what applies to you, about 5 minutes.<br><a class="ndc-go" href="'+INTAKE_URL+'">Continue to the request form</a>');
+    if(!silent){var esH=esOn(),needsH=(d.needs||[]).map(userShown).join(', ');add('bot',esH?'Gracias, '+esc((d.name||'').split(' ')[0])+'. Esto es lo que tengo:<ul><li>Negocio: '+esc(d.organization)+'</li><li>Nombre: '+esc(d.name)+'</li><li>Correo: '+esc(d.email)+'</li><li>Ayuda con: '+esc(needsH)+'</li>'+(d.message?'<li>Notas: '+esc(d.message)+'</li>':'')+'</ul>Para completar todo de una vez, termine el formulario de solicitud. Ya tiene estas respuestas y solo pregunta lo que corresponde, unos 5 minutos.<br><a class="ndc-go" href="'+INTAKE_URL+'">Continuar al formulario de solicitud</a>':'Thank you, '+esc((d.name||'').split(' ')[0])+'. Here is what I have:<ul><li>Business: '+esc(d.organization)+'</li><li>Name: '+esc(d.name)+'</li><li>Email: '+esc(d.email)+'</li><li>Help with: '+esc((d.needs||[]).join(', '))+'</li>'+(d.message?'<li>Notes: '+esc(d.message)+'</li>':'')+'</ul>To get everything in one go, please finish the request form. It is filled in with these answers and asks only what applies to you, about 5 minutes.<br><a class="ndc-go" href="'+INTAKE_URL+'">Continue to the request form</a>');}
     chips(['Open the request form','Start over','Cancel request']);}
   function goForm(){window.location.href=INTAKE_URL;}
   function intake(t,fromChip){var s=STEPS[st.step];
