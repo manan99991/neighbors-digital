@@ -117,7 +117,32 @@
   function add(who,html,noSave){var d=document.createElement('div');d.className='ndc-m ndc-'+who;
     d.innerHTML=(who==='bot'?'<span class="ndc-sr">Assistant: </span>':'<span class="ndc-sr">You: </span>')+html;LOG.appendChild(d);LOG.scrollTop=LOG.scrollHeight;
     if(!noSave){st.log.push([who,html]);if(st.log.length>60)st.log.shift();save();}}
-  function chips(list){CH.innerHTML='';(list||[]).forEach(function(c){var b=document.createElement('button');b.type='button';b.textContent=c;b.addEventListener('click',function(){handle(c,true);});CH.appendChild(b);});}
+  // Spanish sessions show every chip and button in Spanish. Clicks still send the English value, so the logic is unchanged.
+  var ES_CHIPS={'Cancel request':'Cancelar solicitud','Done':'Listo','Skip':'Omitir','Start a request':'Iniciar una solicitud','Continue my request':'Continuar mi solicitud',
+    'Send a message':'Enviar un mensaje','Prices':'Precios','How does the free audit work?':'¿Cómo funciona la auditoría gratuita?','See all services':'Ver todos los servicios',
+    'Open the request form':'Abrir el formulario de solicitud','Start over':'Empezar de nuevo','Send it':'Enviar',
+    'Website':'Sitio web','Google profile':'Perfil de Google','Ordering/catering':'Pedidos/catering','AI chat/booking':'Chat con IA/reservas','Inventory':'Inventario','Accessibility/speed':'Accesibilidad/velocidad','Not sure':'No estoy seguro',
+    'A new or better website':'Un sitio web nuevo o mejor','Google listing and local search':'Perfil de Google y búsqueda local','Online ordering or catering':'Pedidos en línea o catering','Delivery app listings':'Listados en apps de entrega',
+    'AI chat or booking assistant':'Asistente de chat o reservas con IA','Inventory and reorders':'Inventario y reposición','Accessibility or speed fixes':'Mejoras de accesibilidad o velocidad','Public sector project':'Proyecto del sector público',
+    'Weekday mornings':'Mañanas entre semana','Weekday afternoons':'Tardes entre semana','Evenings':'Noches','Any time':'Cualquier hora'};
+  var ES_CHIP_REV={};Object.keys(ES_CHIPS).forEach(function(k){ES_CHIP_REV[ES_CHIPS[k].toLowerCase()]=k;});
+  ES_CHIP_REV['saltar']='Skip';ES_CHIP_REV['terminado']='Done';ES_CHIP_REV['comenzar una solicitud']='Start a request';ES_CHIP_REV['empezar una solicitud']='Start a request';
+  function esOn(){return st.lang==='es';}
+  function userShown(t){return esOn()&&ES_CHIPS[t]||t;}
+  function chipLabel(c){return esOn()&&ES_CHIPS[c]||c;}
+  function chips(list){CH.innerHTML='';(list||[]).forEach(function(c){var b=document.createElement('button');b.type='button';b.setAttribute('data-chip',c);b.textContent=chipLabel(c);b.addEventListener('click',function(){handle(c,true);});CH.appendChild(b);});applyLang();}
+  // Chat window buttons, tabs, placeholder and labels.
+  var UI_TXT=[['.ndc-launch span','Questions? Chat','¿Preguntas? Chatee'],['.ndc-head p','Automated assistant, here 24/7. We reply on business days.','Asistente automático, disponible 24/7. Respondemos en días hábiles.'],
+    ['.ndc-tabs button[data-mode="chat"]','Chat','Chat'],['.ndc-tabs button[data-mode="message"]','Send us a message','Envíenos un mensaje'],['.ndc-in button[type="submit"]','Send','Enviar'],
+    ['.ndc-msg .ndc-note','A quick note goes straight to our team. We reply by email, usually within one business day.','Una nota breve llega directo a nuestro equipo. Respondemos por correo, normalmente en un día hábil.'],
+    ['label[for="ndm-name"]','Your name','Su nombre'],['label[for="ndm-email"]','Email','Correo electrónico'],['label[for="ndm-text"]','Message','Mensaje'],['.ndc-send','Send message','Enviar mensaje']];
+  function applyLang(){var es=esOn();
+    UI_TXT.forEach(function(x){var el=wrap.querySelector(x[0]);if(el)el.textContent=es?x[2]:x[1];});
+    IN.placeholder=es?'Escriba su pregunta…':'Type your question…';
+    var lab=wrap.querySelector('label[for="ndc-text"]');if(lab)lab.textContent=es?'Escriba su mensaje':'Type your message';
+    var x=wrap.querySelector('.ndc-x');if(x)x.setAttribute('aria-label',es?'Cerrar el chat':'Close chat');
+    wrap.querySelectorAll('.ndc-chips button').forEach(function(b){var c=b.getAttribute('data-chip');if(c)b.textContent=chipLabel(c);});
+    P.setAttribute('lang',es?'es':'en');}
   function defaultChips(){chips(['Prices','How does the free audit work?','Start a request','Send a message']);}
   function greet(){add('bot','Hi! I am the Neighbors Digital assistant, an automated helper. I can answer questions about websites, Google listings, online ordering and more, or take down a free audit request for our team.');defaultChips();}
   function setMode(m){st.mode=m;save();var chat=m==='chat';CV.hidden=!chat;FM.hidden=chat;
@@ -174,6 +199,7 @@
       if(w.length===1||v===v.toLowerCase())return {ok:false,kind:'unsure',v:v};
       return {ok:true,v:v};}
     if(k==='organization'){var w2=t.split(/\s+/);
+      if(/^(?:(?:hi|hello|hey|hola|buenas(?: tardes| noches| d[i\u00ed]as)?)[,!.]?\s+)?(?:my name(?:'|\u2019)?s|my name is|name(?:'|\u2019)?s|i am|i(?:'|\u2019)m|im|this is|it(?:'|\u2019)s|me llamo|mi nombre es|yo soy|soy)\s+\S/i.test(t))return {ok:false,kind:'invalid',person:true};
       if(/^(none|n\/?a|no|not yet|just me|myself|no business|ninguno|ninguna|no tengo)\b/i.test(t)||/\b(don'?t have (one|a business)|no business yet|not yet)\b/i.test(t))return {ok:true,v:t};
       if(t.length<2||t.length>100||!/[A-Za-zÀ-ÿ0-9]/.test(t)||igMash(t))return {ok:false,kind:'invalid'};
       if(w2.every(function(x){return IG.stop.test(x.replace(/[^\wáéíóúñ]/g,''));}))return {ok:false,kind:'invalid'};
@@ -199,10 +225,10 @@
     name:['Sorry, I did not catch your name. What is your first and last name? (Type "cancel" to stop.)','Perdón, no entendí su nombre. ¿Cuál es su nombre y apellido? (Escriba "cancel" para salir.)'],
     organization:['Sorry, I did not catch that. What is the name of your business or organization? If you do not have one yet, type "none".','Perdón, no entendí. ¿Cómo se llama su negocio u organización? Si todavía no tiene uno, escriba "none".'],
     email:['That email does not look quite right. Could you type it again, like name@example.com? We need it to reply.','Ese correo no parece correcto. ¿Puede escribirlo otra vez, por ejemplo nombre@ejemplo.com?'],
-    phone:['Please type a phone number with the area code, like (555) 123-4567, or tap Skip.','Escriba un teléfono con código de área, por ejemplo (555) 123-4567, o toque Skip.'],
-    website:['Please paste a link like yourbusiness.com or your Facebook page, or tap Skip if you do not have one.','Pegue un enlace como sunegocio.com o su página de Facebook, o toque Skip si no tiene.'],
-    needs:['Sorry, I did not catch that. Tap any of the options, then Done, or tell me what you would like help with, for example "a website".','Perdón, no entendí. Toque una opción y luego Done, o díganos con qué necesita ayuda, por ejemplo "una página web".'],
-    message:['Sorry, I did not catch that. Anything else we should know? You can also tap Skip.','Perdón, no entendí. ¿Algo más que debamos saber? También puede tocar Skip.'],
+    phone:['Please type a phone number with the area code, like (555) 123-4567, or tap Skip.','Escriba un teléfono con código de área, por ejemplo (555) 123-4567, o toque Omitir.'],
+    website:['Please paste a link like yourbusiness.com or your Facebook page, or tap Skip if you do not have one.','Pegue un enlace como sunegocio.com o su página de Facebook, o toque Omitir si no tiene.'],
+    needs:['Sorry, I did not catch that. Tap any of the options, then Done, or tell me what you would like help with, for example "a website".','Perdón, no entendí. Toque una opción y luego Listo, o díganos con qué necesita ayuda, por ejemplo "una página web".'],
+    message:['Sorry, I did not catch that. Anything else we should know? You can also tap Skip.','Perdón, no entendí. ¿Algo más que debamos saber? También puede tocar Omitir.'],
     best_time:['When is the best time to reach you? For example "weekday mornings", or tap an option.','¿Cuándo es mejor contactarle? Por ejemplo "mañanas entre semana", o toque una opción.']};
   var IG_OFF=['Sorry, that is not something we can help with. Neighbors Digital builds websites, Google listings, online ordering, delivery-app listings and simple AI and inventory tools for small businesses and public bodies. For anything else, call '+tel+' or use the '+link('contact/','free audit form')+'.',
     'Lo siento, eso no es algo en lo que podamos ayudar. Neighbors Digital crea sitios web, perfiles de Google, pedidos en línea, listados en apps de entrega y herramientas sencillas de IA e inventario para pequeños negocios. Para cualquier otra cosa, llame al '+tel+' o use el '+link('contact/','formulario de auditoría gratuita')+'.'];
@@ -210,15 +236,16 @@
     'Lamento si algo le ha causado molestia. Soy un asistente automático y puedo ayudar con sitios web, perfiles de Google, pedidos y herramientas similares. Si prefiere hablar con nuestro equipo, llame al '+tel+' o use el '+link('contact/','formulario')+'.'];
   var IG_UNSURE=['Good question. I cannot give you a full answer right now, but our team can: call '+tel+' or email '+mail+'.','Buena pregunta. Ahora no puedo darle una respuesta completa, pero nuestro equipo sí: llame al '+tel+' o escriba a '+mail+'.'];
   var IG_RESUME=['Whenever you are ready, tap "Continue my request" and I will pick up the audit questions where we left off.','Cuando quiera, toque "Continuar mi solicitud" y seguimos con las preguntas de la auditoría donde nos quedamos.'];
-  var IG_QES={name:'Perfecto. ¿Cuál es su nombre?',organization:'Gracias, {name}. ¿Cómo se llama su negocio u organización?',email:'¿A qué correo electrónico le respondemos?',phone:'¿Un número de teléfono, si quiere que le llamemos? (opcional)',website:'¿Tiene un sitio web o página de Facebook? Pegue el enlace o toque Skip. (opcional)',needs:'¿Con qué le gustaría recibir ayuda? Toque las opciones que apliquen y luego Done, o escríbalo.',message:'¿Algo más que debamos saber? (opcional)',best_time:'¿Cuál es el mejor momento para contactarle?'};
-  var IG_QES_CHAT={organization:'Con gusto. ¿Cómo se llama su negocio u organización?',name:'Gracias. ¿Cuál es su nombre?',email:'¿A qué correo electrónico le respondemos?',needs:'¿Con qué le gustaría recibir ayuda? Toque las opciones que apliquen y luego Done.',message:'¿Algo más que debamos saber? (opcional)'};
+  var IG_QES={name:'Perfecto. ¿Cuál es su nombre?',organization:'Gracias, {name}. ¿Cómo se llama su negocio u organización?',email:'¿A qué correo electrónico le respondemos?',phone:'¿Un número de teléfono, si quiere que le llamemos? (opcional)',website:'¿Tiene un sitio web o página de Facebook? Pegue el enlace o toque Omitir. (opcional)',needs:'¿Con qué le gustaría recibir ayuda? Toque las opciones que apliquen y luego Listo, o escríbalo.',message:'¿Algo más que debamos saber? (opcional)',best_time:'¿Cuál es el mejor momento para contactarle?'};
+  var IG_QES_CHAT={organization:'Con gusto. ¿Cómo se llama su negocio u organización?',name:'Gracias. ¿Cuál es su nombre?',email:'¿A qué correo electrónico le respondemos?',needs:'¿Con qué le gustaría recibir ayuda? Toque las opciones que apliquen y luego Listo.',message:'¿Algo más que debamos saber? (opcional)'};
   function igL(t){return (t&&igLang(t)==='es')||st.lang==='es'?'es':'en';}
   // Keeps the visitor's language for the rest of the intake once they write in Spanish (or switch back to clear English).
   function igTrack(t){if(igLang(t)==='es')st.lang='es';else if(/\b(the|is|are|what|how|please|my|your|thanks|want|need)\b/i.test(t)&&t.split(/\s+/).length>=3)st.lang='en';save();}
   // Mid-intake AI answers: drop sentences that send the visitor to "Start a request" (they are already in it).
   function igTrimAi(r){var out=String(r).split(/(?<=[.!?])\s+/).filter(function(x){return !/start a request|\btap(ping)?\b[^.]{0,30}\brequest\b|(iniciar|comenzar|empezar|hacer) (una|la|su) solicitud|toque[^.]{0,30}solicitud|tocando[^.]{0,30}solicitud/i.test(x);}).join(' ').trim();return out.length>20?out:'';}
-  function resumeChips(){chips(st.lang==='es'?['Continuar mi solicitud','Cancelar solicitud']:['Continue my request','Cancel request']);}
-  function igRetry(k,lang){add('bot',IG_RETRY[k]?IG_RETRY[k][lang==='es'?1:0]:'Sorry, I did not catch that. Could you try again?');}
+  function resumeChips(){chips(['Continue my request','Cancel request']);}
+  var IG_PERSON=['Thanks! That sounds like a person\'s name. What is the name of your business or organization? If you do not have one yet, type "none".','¡Gracias! Eso parece el nombre de una persona. ¿Cómo se llama su negocio u organización? Si todavía no tiene uno, escriba "none".'];
+  function igRetry(k,lang,person){if(person){add('bot',IG_PERSON[lang==='es'?1:0]);return;}add('bot',IG_RETRY[k]?IG_RETRY[k][lang==='es'?1:0]:'Sorry, I did not catch that. Could you try again?');}
   // Pause the intake and answer through the normal chat path, then offer to continue.
   function igDetour(kind,t,lang){var i=lang==='es'?1:0;st.paused=true;save();
     if(kind==='abuse'){add('bot',IG_ABUSE[i]);add('bot',IG_RESUME[i]);return resumeChips();}
@@ -235,7 +262,8 @@
   function fill(s){return s.replace('{name}',esc((st.lead.name||'').split(' ')[0]));}
   function ask(i,silent){st.step=i;save();var s=STEPS[i];if(!silent)add('bot',fill(st.lang==='es'&&IG_QES[s.k]||s.q));
     if(s.multi){chips(s.multi.concat(['Done']));markPicked();}else if(s.chips)chips(s.chips);else if(s.skip)chips(['Skip']);else chips(['Cancel request']);}
-  function markPicked(){CH.querySelectorAll('button').forEach(function(b){var on=st.picked.indexOf(b.textContent)>-1;if(b.textContent!=='Done')b.setAttribute('aria-pressed',on?'true':'false');});}
+  function chipKey(b){return b.getAttribute('data-chip')||b.textContent;}
+  function markPicked(){CH.querySelectorAll('button').forEach(function(b){var on=st.picked.indexOf(chipKey(b))>-1;if(chipKey(b)!=='Done')b.setAttribute('aria-pressed',on?'true':'false');});}
   // Smart intake: the chat collects a few basics, then hands off to the step-by-step intake form on the contact page,
   // pre-filled with what was learned here. The form asks the service-specific questions and sends one organized submission.
   var INTAKE_URL=ROOT+'contact/#intake';
@@ -250,20 +278,20 @@
   function startIntake(){st.lead={};st.picked=[];st.paused=false;st.chatIntake=true;add('bot','I will ask 4 or 5 quick questions, then open our request form with your answers filled in. The form asks the rest, only for the services you pick, in about 5 minutes. Type "cancel" any time to stop.');askChat(0);}
   function askChat(i,silent){st.step=i;save();var s=CHAT_STEPS[i];if(!silent)add('bot',st.lang==='es'&&IG_QES_CHAT[s.k]||s.q);
     if(s.multi){chips(CHAT_NEEDS.map(function(x){return x[1];}).concat(['Done']));markChatPicked();}else if(s.skip)chips(['Skip','Cancel request']);else chips(['Cancel request']);}
-  function markChatPicked(){CH.querySelectorAll('button').forEach(function(b){if(b.textContent!=='Done')b.setAttribute('aria-pressed',st.picked.indexOf(b.textContent)>-1?'true':'false');});}
+  function markChatPicked(){CH.querySelectorAll('button').forEach(function(b){if(chipKey(b)!=='Done')b.setAttribute('aria-pressed',st.picked.indexOf(chipKey(b))>-1?'true':'false');});}
   function chatIntakeAnswer(t,fromChip){var s=CHAT_STEPS[st.step];
     if(/^(cancel|cancel request|stop|quit|nevermind|never mind|cancelar|cancelar solicitud)$/i.test(t)){st.step=-1;st.chatIntake=false;save();add('bot','No problem, I stopped the request. Anything else I can help with?');defaultChips();return;}
     if(s.multi){
       if(fromChip&&t!=='Done'){var ix=st.picked.indexOf(t);ix>-1?st.picked.splice(ix,1):st.picked.push(t);save();markChatPicked();return;}
-      if(!fromChip&&!/^done$/i.test(t)){var mr=checkAnswer('needs',t);if(!mr.ok&&mr.kind!=='unsure'){add('user',esc(t));if(mr.kind==='invalid')return igRetry('needs',igL(t));return igDetour(mr.kind,t,igL(t));}}var v=st.picked.slice();if(!fromChip&&t!=='Done'){var m=CHAT_NEEDS.filter(function(x){return x[1].toLowerCase()===t.toLowerCase();})[0];v.push(m?m[1]:t);}
+      if(!fromChip&&!/^done$/i.test(t)){var mr=checkAnswer('needs',t);if(!mr.ok&&mr.kind!=='unsure'){add('user',esc(userShown(t)));if(mr.kind==='invalid')return igRetry('needs',igL(t));return igDetour(mr.kind,t,igL(t));}}var v=st.picked.slice();if(!fromChip&&t!=='Done'){var m=CHAT_NEEDS.filter(function(x){return x[1].toLowerCase()===t.toLowerCase();})[0];v.push(m?m[1]:t);}
       if(!v.length){add('bot','Tap at least one option. "Not sure" is fine.');return;}
-      st.lead.needs=v;add('user',esc(v.join(', ')));return nextChat();}
-    add('user',esc(t));
-    if(s.skip&&/^(skip|no|none|n\/a|na|no thanks)$/i.test(t)){st.lead[s.k]='';return nextChat();}
+      st.lead.needs=v;add('user',esc(v.map(userShown).join(', ')));return nextChat();}
+    add('user',esc(userShown(t)));
+    if(s.skip&&/^(skip|no|none|n\/a|na|no thanks|omitir|saltar|no,? gracias)$/i.test(t)){st.lead[s.k]='';return nextChat();}
     var lang=igL(t),stepAt=st.step;
     vetAnswer(s.k,t,function(r){if(st.step!==stepAt||st.paused)return;
       if(r.ok){st.lead[s.k]=String(r.v).slice(0,600);return nextChat();}
-      if(r.kind==='invalid')return igRetry(s.k,lang);
+      if(r.kind==='invalid')return igRetry(s.k,lang,r.person);
       if(r.keep){st.lead[s.k]=t.slice(0,600);st.step=st.step+1;save();}
       igDetour(r.kind,t,lang);});}
   function nextChat(){if(st.step+1<CHAT_STEPS.length)askChat(st.step+1);else handoff(false);}
@@ -285,14 +313,14 @@
     if(/^(cancel|cancel request|stop|quit|nevermind|never mind|cancelar|cancelar solicitud)$/i.test(t)){st.step=-1;save();add('bot','No problem, I stopped the request. Anything else I can help with?');defaultChips();return;}
     if(s.multi){
       if(fromChip&&t!=='Done'){var ix=st.picked.indexOf(t);ix>-1?st.picked.splice(ix,1):st.picked.push(t);save();markPicked();return;}
-      if(!fromChip&&!/^done$/i.test(t)){var mr=checkAnswer('needs',t);if(!mr.ok&&mr.kind!=='unsure'){add('user',esc(t));if(mr.kind==='invalid')return igRetry('needs',igL(t));return igDetour(mr.kind,t,igL(t));}}var v=st.picked.slice();if(t!=='Done')v.push(t);if(!v.length){add('bot','Tap at least one option, or type what you need.');return;}
-      st.lead.needs=v.join(', ');add('user',esc(v.join(', ')));return next();}
-    add('user',esc(t));
-    if(s.skip&&/^(skip|no|none|n\/a|na|no thanks)$/i.test(t)){st.lead[s.k]='';return next();}
+      if(!fromChip&&!/^done$/i.test(t)){var mr=checkAnswer('needs',t);if(!mr.ok&&mr.kind!=='unsure'){add('user',esc(userShown(t)));if(mr.kind==='invalid')return igRetry('needs',igL(t));return igDetour(mr.kind,t,igL(t));}}var v=st.picked.slice();if(t!=='Done')v.push(t);if(!v.length){add('bot','Tap at least one option, or type what you need.');return;}
+      st.lead.needs=v.join(', ');add('user',esc(v.map(userShown).join(', ')));return next();}
+    add('user',esc(userShown(t)));
+    if(s.skip&&/^(skip|no|none|n\/a|na|no thanks|omitir|saltar|no,? gracias)$/i.test(t)){st.lead[s.k]='';return next();}
     var lang=igL(t),stepAt=st.step;
     vetAnswer(s.k,t,function(r){if(st.step!==stepAt||st.paused)return;
       if(r.ok){st.lead[s.k]=String(r.v).slice(0,600);return next();}
-      if(r.kind==='invalid')return igRetry(s.k,lang);
+      if(r.kind==='invalid')return igRetry(s.k,lang,r.person);
       if(r.keep){st.lead[s.k]=t.slice(0,600);st.step=st.step+1;save();}
       igDetour(r.kind,t,lang);});}
   function next(){if(st.step+1<STEPS.length)ask(st.step+1);else confirmLead();}
@@ -311,18 +339,19 @@
 
   // ---------- free chat ----------
   function handle(raw,fromChip){var t=String(raw||'').trim();if(!t)return;
+    if(!fromChip&&ES_CHIP_REV[t.toLowerCase().replace(/[.!]+$/,'')])t=ES_CHIP_REV[t.toLowerCase().replace(/[.!]+$/,'')];
     if(sensitive(t)){add('user','<em>[removed for your safety]</em>');add('bot',SENS_MSG);return;}
     if(!fromChip)igTrack(t);
     if(st.paused&&st.step>=0){
-      if(/^(continue my request|continuar mi solicitud|continue|resume|keep going|go on|yes,? continue|let'?s continue|ok,? continue|continuar|seguir|sigamos)$/i.test(t)){add('user',esc(t));st.paused=false;save();return igResume();}
-      if(/^(cancel request|cancel|stop|quit|cancelar solicitud|cancelar)$/i.test(t)){add('user',esc(t));st.paused=false;st.step=-1;st.chatIntake=false;save();add('bot','No problem, I stopped the request. Anything else I can help with?');return defaultChips();}}
+      if(/^(continue my request|continuar mi solicitud|continue|resume|keep going|go on|yes,? continue|let'?s continue|ok,? continue|continuar|seguir|sigamos)$/i.test(t)){add('user',esc(userShown(t)));st.paused=false;save();return igResume();}
+      if(/^(cancel request|cancel|stop|quit|cancelar solicitud|cancelar)$/i.test(t)){add('user',esc(userShown(t)));st.paused=false;st.step=-1;st.chatIntake=false;save();add('bot','No problem, I stopped the request. Anything else I can help with?');return defaultChips();}}
     if(st.chatIntake&&st.step>=0&&!st.paused){
-      if(st.step===CHAT_STEPS.length){if(t==='Open the request form'){add('user',esc(t));return goForm();}if(t==='Start over'){add('user',esc(t));return startIntake();}if(/cancel/i.test(t)){add('user',esc(t));st.step=-1;st.chatIntake=false;save();add('bot','Okay. Nothing was sent from the chat; anything you typed stays only on this device. Anything else I can help with?');return defaultChips();}
-        add('user',esc(t));add('bot','Tap "Open the request form" to finish, or "Start over".');return;}
+      if(st.step===CHAT_STEPS.length){if(t==='Open the request form'){add('user',esc(userShown(t)));return goForm();}if(t==='Start over'){add('user',esc(userShown(t)));return startIntake();}if(/cancel/i.test(t)){add('user',esc(userShown(t)));st.step=-1;st.chatIntake=false;save();add('bot','Okay. Nothing was sent from the chat; anything you typed stays only on this device. Anything else I can help with?');return defaultChips();}
+        add('user',esc(userShown(t)));add('bot','Tap "Open the request form" to finish, or "Start over".');return;}
       return chatIntakeAnswer(t,fromChip);}
-    if(st.step===STEPS.length){if(t==='Send it')return (add('user','Send it'),sendLead());if(t==='Start over')return (add('user','Start over'),startIntake());if(/cancel/i.test(t)){add('user',esc(t));st.step=-1;save();add('bot','Okay, nothing was sent. Anything else I can help with?');return defaultChips();}}
+    if(st.step===STEPS.length){if(t==='Send it')return (add('user',esc(userShown('Send it'))),sendLead());if(t==='Start over')return (add('user',esc(userShown('Start over'))),startIntake());if(/cancel/i.test(t)){add('user',esc(userShown(t)));st.step=-1;save();add('bot','Okay, nothing was sent. Anything else I can help with?');return defaultChips();}}
     if(st.step>=0&&st.step<STEPS.length&&!st.paused)return intake(t,fromChip);
-    add('user',esc(t));
+    add('user',esc(userShown(t)));
     if(/^(start a request|start|free audit request|request|get started|sign me up|yes please)$/i.test(t)||/\b(request (a|an|the) (free )?audit|get (a|my) (free )?audit|start (a|my) request|i('| a)?m interested|contact me|call me back)\b/i.test(t))return startIntake();
     if(/^send a message$/i.test(t)){add('bot','Opening a quick message form.');return setMode('message');}
     if(/^see all services$/i.test(t)){add('bot','Here is the full list with what is included: '+link('services/','services and starting prices')+'.');return defaultChips();}
@@ -347,7 +376,7 @@
     }
     builtIn();
   }
-  FIN.addEventListener('submit',function(e){e.preventDefault();var v=IN.value;IN.value='';handle(v,false);});
+  FIN.addEventListener('submit',function(e){e.preventDefault();var v=IN.value;IN.value='';handle(v,false);applyLang();});
 
   // ---------- send us a message ----------
   FM.addEventListener('submit',function(e){e.preventDefault();
@@ -360,6 +389,7 @@
       .then(function(){FM.reset();b.disabled=false;MS.textContent='Thanks, your message is on its way. You will get a reply from '+EMAIL+', usually within one business day.';})
       .catch(function(){b.disabled=false;MS.className='ndc-status err';MS.textContent='Sorry, that did not go through. Please email '+EMAIL+' instead.';});});
 
+  applyLang();
   if(st.open)open(st.mode);
   window.NDChat={open:open,close:close,_handle:handle,_answer:function(t){var k=answer(t);return k?k.id:null;},_sensitive:sensitive};
 })();
